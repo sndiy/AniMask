@@ -323,3 +323,30 @@ Agar Anggota 2 (UI/Canvas) dan Anggota 3 (Evaluation Lab) tidak perlu menunggu `
    }
    ```
 3. **Batas Ukuran File Riwayat:** Gambar hasil disimpan sebagai PNG terkompresi di `getApplicationDocumentsDirectory()/animask_history/`, disertai thumbnail max `256px` agar layar Riwayat selalu ringan.
+
+---
+
+## 6. Kompatibilitas Multi-Platform & Conditional Imports
+
+Agar aplikasi dapat dijalankan, diuji, dan di-build (**Debug & Release**) di **Android, iOS, Desktop (Windows/macOS/Linux), dan Web (Browser)**:
+
+1. **Bebas `dart:io` & `dart:ffi` di `lib/domain/` dan `lib/ui/`:**
+   - Domain dan UI hanya memproses data citra dalam bentuk `Uint8List` (`Image.memory`) atau asset path (`Image.asset`), serta mengecek platform hanya via `kIsWeb` dan `defaultTargetPlatform` (`package:flutter/foundation.dart`).
+   - Untuk menampilkan item dari `HistoryItem`, gunakan helper/widget platform-safe (misal `PlatformImageView`) yang memisahkan `dart:io` (`Image.file`) dan Web/memori (`Image.memory` / data URI) melalui **conditional import**:
+     ```dart
+     import 'platform_image_stub.dart'
+         if (dart.library.io) 'platform_image_io.dart'
+         if (dart.library.html) 'platform_image_web.dart';
+     ```
+2. **Factory Kondisional untuk `GrabCutEngine` & `HistoryRepository`:**
+   - **IO Platforms (Android, iOS, Windows, macOS, Linux):** Menggunakan `OpenCvGrabCutEngine` (`opencv_dart` FFI di Background Isolate) dan `LocalHistoryRepository` (`path_provider` + `shared_preferences`).
+   - **Web Platform (Browser):** Menggunakan `WebMockGrabCutEngine` (menampilkan banner jelas **`Mode Simulasi Web (Mock)`** agar UI responsif dapat diuji di browser tanpa FFI crash) dan `WebHistoryRepository` (metadata `shared_preferences` / memori).
+3. **Fallback Aman Plugin Eksternal di Desktop & Web:**
+   - **Kamera (`image_picker`):** Pada Desktop/Browser yang tidak mendukung kamera langsung, tombol *Ambil dari Kamera* menampilkan pesan ramah atau otomatis mengarahkan ke *Pilih File/Galeri* tanpa `MissingPluginException`.
+   - **Simpan & Share (`gal`, `share_plus`):** Bungkus dengan deteksi platform & `try/catch` (di Desktop/Web sediakan fallback simpan ke folder Downloads/unduh browser atau salin/ekspor file).
+4. **Target Testing & Build Matrix:**
+   - Unit/Widget Test: `flutter test`
+   - Web (Browser): `flutter run -d chrome`, `flutter build web --release`
+   - Desktop: `flutter build windows --debug` / `--release` (di Windows), `macos` (di macOS), `linux` (di Linux)
+   - Android: `flutter build apk --debug`, `flutter build apk --release --split-per-abi`
+   - iOS (di macOS + Xcode): `flutter build ios --debug --no-codesign`, `flutter build ios --release --no-codesign`

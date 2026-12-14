@@ -3,7 +3,7 @@
 WAJIB baca dan ikuti `AGENTS.md` serta seluruh dokumen di `docs/` sebelum menulis kode apa pun di repository ini.
 
 Ringkasan Aturan Keras:
-1. Aplikasi: **AniMask** (Flutter + `opencv_dart` on-device), fokus **murni GrabCut** (`GC_INIT_WITH_RECT` & `GC_INIT_WITH_MASK`) + Evaluasi Oxford-IIIT Pet Dataset. Dilarang menambah Otsu/K-Means/Watershed/backend/Dark Mode.
+1. Aplikasi: **AniMask** (Flutter Multi-Platform: Android, iOS, Desktop, Web + `opencv_dart` on-device untuk native), fokus **murni GrabCut** (`GC_INIT_WITH_RECT` & `GC_INIT_WITH_MASK`) + Evaluasi Oxford-IIIT Pet Dataset. Dilarang menambah Otsu/K-Means/Watershed/backend/Dark Mode.
 2. State management: `provider` (`ChangeNotifier`) saja. Dilarang Riverpod/BLoC/GetX/codegen.
 3. Design System: Ikuti `docs/02-DESIGN_SYSTEM.md` (*Clean Studio Light + Dark Hero Contrast*: `#F8FAFC`, `#FFFFFF`, Hero/Pill gelap `#0F172A`, Teal `#0D9488`/`#2DD4BF`, tombol pil `999dp`, 3 tab navigasi dengan ikon tengah **Evaluasi** menonjol). Dilarang hardcode hex warna di screen; selalu pakai `AppColors` dan `AppTheme`. Boleh `HapticFeedback.selectionClick()` & `AnimatedSwitcher` `<=150ms` tanpa efek GPU berat.
 4. Performa & Anti-Lag (HP Menengah-Bawah):
@@ -22,3 +22,7 @@ Ringkasan Aturan Keras:
    - Baca file target (`lib/domain/`, `pubspec.yaml`) sebelum memakai simbolnya.
    - Jangan klaim lulus/selesai tanpa bukti run `flutter analyze`/`flutter test` setelah edit terakhir, dan nyatakan jujur bila belum dites di HP fisik.
    - Dilarang memalsukan metrik evaluasi PCD atau angka CSV; tandai jelas bila memakai `MockGrabCutEngine`. Jika ragu atau terblokir, berhenti dan tanya pengguna.
+8. Multi-Platform, Responsif & Build Debug/Release (Android, iOS, Desktop, Web):
+   - Layout wajib responsif (`LayoutBuilder` + `ConstrainedBox`, bebas hardcode ukuran HP) dan dukung *touch* + *mouse/trackpad*.
+   - Dilarang impor `dart:io`/`opencv_dart` langsung di `lib/domain/` atau `lib/ui/`; wajib conditional imports + `Uint8List` + fallback Web/Desktop yang aman.
+   - Uji & verifikasi build Debug/Release (Desktop, Web, Android, iOS sesuai OS host; catat jujur bila iOS butuh macOS). Detail di `AGENTS.md` Bagian 10.

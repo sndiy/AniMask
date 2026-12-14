@@ -3,7 +3,7 @@
 **Nama Produk:** AniMask  
 **Judul Proposal:** Implementasi dan Evaluasi Algoritma GrabCut untuk Segmentasi Citra Hewan Berbasis Aplikasi Mobile Menggunakan OpenCV  
 **Target Rilis:** MVP Siap Produksi dalam **7 Hari**  
-**Platform:** Android (Flutter, `minSdk 24` / Android 7.0+, dioptimalkan untuk perangkat RAM 3–4 GB)
+**Platform:** Multi-Platform Flutter — Android (`minSdk 24`, dioptimalkan untuk HP RAM 3–4 GB), iOS, Desktop (Windows/macOS/Linux), dan Web/Browser (mendukung testing serta build Debug & Release)
 
 ---
 
@@ -124,5 +124,5 @@ Untuk menjaga fokus, deadline 7 hari, dan performa ringan di HP menengah-bawah, 
 - **TIDAK ADA** backend server, REST API, login/register, atau sinkronisasi cloud.
 - **TIDAK ADA** Dark Mode / theme switcher (hanya *Clean Studio Light*).
 - **TIDAK ADA** fitur edit foto tambahan (crop bebas, filter warna Instagram, teks, stiker, efek neon/glow).
-- **TIDAK ADA** build & optimasi iOS (fokus penuh Android).
 - **TIDAK ADA** efek visual berat (*glassmorphism*, *live blur*, animasi Lottie/Rive, shadow berlapis).
+- **CATATAN MULTI-PLATFORM:** Build dan pengujian Debug/Release dibuka untuk **Android, iOS, Desktop (Windows/macOS/Linux), dan Web (Browser)**. Khusus di **Web (Browser)** yang tidak mendukung FFI native C++ `opencv_dart`, aplikasi berjalan menggunakan **`Mode Simulasi Web (Mock)`** untuk validasi UI/UX responsif tanpa memalsukan angka evaluasi PCD asli.

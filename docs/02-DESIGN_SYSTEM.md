@@ -101,6 +101,12 @@ Agar interaksi terasa hidup dan menyenangkan di HP kelas menengah ke bawah tanpa
    - *Corner brackets* Bounding Box & coretan kuas berada di `CustomPainter` terpisah yang mendengarkan `ValueNotifier` (`repaint: notifier`).
    - Dilarang memanggil `setState()` pada widget halaman Editor saat jari bergerak (`onPanUpdate`).
 5. **Thumbnail Hemat RAM:** Setiap `Image.file` / `Image.asset` di daftar Riwayat, *Segmentasi Terakhir*, atau grid Dataset wajib menyertakan `cacheWidth: 256` (maks `320`) dan `gaplessPlayback: true`.
+6. **Responsivitas Lintas Perangkat (Mobile, Tablet, Desktop & Browser — Anti-Statis):**
+   - **Dilarang hardcode dimensi layar HP** (`width: 390` atau fixed `SizedBox` yang memaksa ukuran ponsel). Seluruh layar wajib memakai `LayoutBuilder`, `Expanded`/`Flexible`, dan `SafeArea`.
+   - **Breakpoints Adaptif:**
+     - **Compact (`< 600dp` — HP):** Tata letak 1 kolom penuh seperti wireframe di bawah.
+     - **Medium/Expanded (`>= 600dp` — Tablet, Desktop, Browser):** Konten Beranda & Riwayat dibatasi `ConstrainedBox(maxWidth: 680)` terpusat rapi (dengan grid responsif); Editor Workspace & Evaluation Lab dapat beralih ke tata letak **2 kolom (Kanvas di kiri, Control Card/Metrik di kanan)** agar nyaman di layar lebar dan aman saat *window* di-resize.
+   - **Input Touch & Mouse:** Interactive Canvas wajib bekerja mulus dengan sentuhan jari di Android/iOS maupun klik-drag *mouse/trackpad* di Desktop/Browser, disertai `MouseRegion(cursor: SystemMouseCursors.precise)` saat mode Kotak/Kuas aktif.
 
 ---
 

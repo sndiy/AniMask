@@ -26,8 +26,8 @@ Proyek ini dikembangkan untuk memenuhi tugas kolaborasi mata kuliah **Pemrograma
 
 | Komponen | Pilihan Terkunci | Catatan |
 | :--- | :--- | :--- |
-| Framework UI | **Flutter** (Dart, Material 3) | Target Android `minSdk 24` (Android 7.0+) |
-| Computer Vision | **`opencv_dart`** (OpenCV FFI C++ On-Device) | Wajib berjalan di **Background Isolate** |
+| Framework UI | **Flutter** (Dart, Material 3) | Multi-Platform: **Android (`minSdk 24`), iOS, Desktop, & Web (Browser)** |
+| Computer Vision | **`opencv_dart`** (OpenCV FFI C++ On-Device) | Wajib di **Background Isolate** (Android/iOS/Desktop); di Web pakai `Mode Simulasi Web (Mock)` |
 | State Management | **`provider`** (`ChangeNotifier`) | Ringan, tanpa `build_runner` / codegen |
 | Penyimpanan Lokal | **`shared_preferences`** + **`path_provider`** | Tanpa database berat / migrasi rumit |
 | Utilitas | `image_picker`, `gal`, `share_plus` | Minimalis, dilarang library animasi/UI berat |
@@ -98,11 +98,20 @@ Semua anggota tim **dan AI Agent / AI Chat yang digunakan** wajib mengacu pada d
    ```
 5. **Mulai kerja lewat AI Agent (tanpa perintah Git manual):**
    - Cukup beri instruksi fitur sesuai peranmu — AI Agent otomatis membuat branch `feat/<peran>-<fitur>` dari `dev`, memverifikasi `flutter analyze`, melakukan `commit`, `rebase origin/dev`, `push`, dan membuat/memperbarui **Pull Request ke `dev`** sesuai [AGENTS.md](AGENTS.md) dan [.github/pull_request_template.md](.github/pull_request_template.md).
-6. **Cek proyek Flutter** *(setelah inisialisasi proyek Flutter pada Hari 1)*:
+6. **Cek proyek Flutter, Testing & Build Debug/Release Lintas Platform** *(setelah inisialisasi proyek Flutter pada Hari 1)*:
    ```bash
    flutter pub get
    flutter analyze
    flutter test
+
+   # Testing & Build Debug/Release (sesuai OS host):
+   flutter build web --release                        # Browser (Web)
+   flutter build windows --debug                      # Desktop Windows (Debug)
+   flutter build windows --release                    # Desktop Windows (Release)
+   flutter build apk --debug                          # Android (Debug)
+   flutter build apk --release --split-per-abi        # Android (Release)
+   flutter build ios --debug --no-codesign            # iOS (khusus di macOS + Xcode)
+   flutter build ios --release --no-codesign          # iOS Release (khusus di macOS + Xcode)
    ```
 
 ---
