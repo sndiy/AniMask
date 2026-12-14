@@ -1,0 +1,50 @@
+# Flutter & Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+doc/api/
+*.iml
+*.ipr
+*.iws
+
+# Android / Gradle
+android/.gradle/
+android/captures/
+android/gradlew
+android/gradlew.bat
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+**/app/debug/
+**/app/profile/
+**/app/release/
+
+# IDE & Editor
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dataset mentah & arsip besar (jangan di-commit ke Git)
+raw_dataset/
+datasets_raw/
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+
+# Output sementara / ekspor lokal saat testing
+*.log
+exports/
+tmp/
