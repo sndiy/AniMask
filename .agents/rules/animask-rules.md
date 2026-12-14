@@ -8,7 +8,7 @@ Seluruh instruksi utama proyek berada di `AGENTS.md` (root) dan folder `docs/`. 
 
 1. **Baca Konteks Sebelum Ngoding:** Selalu rujuk `AGENTS.md`, `docs/01-PRD.md`, `docs/02-DESIGN_SYSTEM.md`, `docs/03-ARCHITECTURE.md`, dan `docs/04-ALGORITHM_EVALUATION.md`.
 2. **Scope Terkunci (7 Hari):** Fokus **murni algoritma GrabCut** (`opencv_dart`) dengan `GC_INIT_WITH_RECT` dan `GC_INIT_WITH_MASK`. Dilarang menambah Otsu, K-Means, Watershed, backend, login, atau Dark Mode.
-3. **Stack Terkunci:** Flutter Material 3, `opencv_dart`, `provider`, `shared_preferences`, `path_provider`, `image_picker`, `gal`, `share_plus`. Dilarang menambah `lottie`, `rive`, `riverpod`, `bloc`, atau `build_runner`.
+3. **Stack Terkunci:** Flutter Material 3 multi-platform (**Android, iOS, Desktop, Web**), `opencv_dart` (IO/Native), `provider`, `shared_preferences`, `path_provider`, `image_picker`, `gal`, `share_plus`. Dilarang menambah `lottie`, `rive`, `riverpod`, `bloc`, atau `build_runner`.
 4. **Wajib Anti-Lag (Low-End Device):**
    - Downscale gambar maks **512px** (default) atau **640px** sebelum GrabCut.
    - Jalankan `cv.grabCut` & kalkulasi metrik evaluasi di **Background Isolate**.
@@ -26,3 +26,7 @@ Seluruh instruksi utama proyek berada di `AGENTS.md` (root) dan folder `docs/`. 
    - Selalu baca file target (`lib/domain/`, `pubspec.yaml`, `manifest.json`) sebelum mengimpor atau menyebut simbolnya.
    - Jangan mengklaim berhasil/lulus tanpa benar-benar menjalankan `flutter analyze`/`flutter test` setelah edit terakhir; nyatakan jujur jika belum diuji di HP fisik.
    - Dilarang memalsukan metrik PCD (`IoU`, `Dice`, CSV) atau menyembunyikan status `MockGrabCutEngine`. Jika ragu atau terblokir error native, berhenti dan tanya pengguna.
+9. **Multi-Platform, Responsif & Build Debug/Release (Anti-Statis):**
+   - Wajib mendukung **Android, iOS, Desktop (Windows/macOS/Linux), dan Browser (Web)** — jangan hardcode ukuran layar HP; gunakan `LayoutBuilder`, `ConstrainedBox`, dan dukung input sentuhan + *mouse/trackpad* (`MouseRegion`).
+   - Dilarang mengimpor `dart:io` atau `opencv_dart` langsung di `lib/domain/` atau `lib/ui/`; gunakan `Uint8List`, `kIsWeb`/`defaultTargetPlatform`, conditional imports, serta fallback aman Web/Desktop (`Mode Simulasi Web (Mock)` di browser).
+   - Verifikasi `flutter analyze`, `flutter test`, serta build Debug & Release untuk target yang tersedia di OS host (dan laporkan jujur jika target seperti iOS butuh macOS). Ikuti `AGENTS.md` Bagian 10.

@@ -30,8 +30,8 @@ Sebelum menulis atau memodifikasi kode, baca dokumen sumber kebenaran berikut:
 ## 3. Tech Stack Terkunci
 
 Jangan mengganti atau menambah library di luar daftar ini tanpa persetujuan Repo Lead:
-- **Flutter** (Dart, Material 3, target utama Android `minSdk 24`).
-- **OpenCV:** `opencv_dart` (on-device FFI C++).
+- **Flutter** (Dart, Material 3, multi-platform: Android `minSdk 24`, iOS, Desktop Windows/macOS/Linux, dan Web/Browser).
+- **OpenCV:** `opencv_dart` (on-device FFI C++ untuk Android, iOS, & Desktop; dengan fallback `WebMockGrabCutEngine` bertanda **`Mode Simulasi Web (Mock)`** khusus di Web/Browser karena FFI tidak tersedia di browser).
 - **State Management:** `provider` (`ChangeNotifier`). Dilarang memakai Riverpod, BLoC, GetX, atau `build_runner`/codegen.
 - **Storage:** `shared_preferences` + file lokal (`path_provider`). Dilarang memakai Hive, Drift, SQLite/Isar, atau Firebase.
 - **Utilitas:** `image_picker`, `gal`, `share_plus`.
@@ -51,6 +51,7 @@ Jangan mengganti atau menambah library di luar daftar ini tanpa persetujuan Repo
 3. **Font Sistem:** Gunakan font sistem default Android/Roboto. Jangan membundel file font kustom di `assets/fonts/`.
 4. **Struktur Layar & Navigasi:** Pertahankan Bottom Navigation **3 tab** (**Beranda** · **Evaluasi** [ikon tengah menonjol `#0D9488`] · **Riwayat**) serta alur **Editor Workspace** dan **Result & Export** sesuai wireframe `docs/02-DESIGN_SYSTEM.md`. Jangan menambah menu/layar baru di luar PRD.
 5. **Micro-Interaction Ringan & Copywriting Jujur:** Boleh memakai `HapticFeedback.selectionClick()`, *Processing Step Sheet*, dan `AnimatedSwitcher` (`<= 150ms`) asalkan bebas blur/shadow berat. Semua teks wajib berbahasa Indonesia bertema **hewan & segmentasi GrabCut** — **dilarang** menampilkan klaim klasifikasi spesies fiktif (mis. *"98% match"*).
+6. **Layout Responsif & Non-Statis:** **DILARANG** mengunci ukuran statis ponsel (mis. fixed height/width tanpa `LayoutBuilder`/`ConstrainedBox`). Seluruh layar wajib adaptif saat *window resize* di Desktop/Browser, memusatkan konten secara proporsional pada layar lebar (`>= 600dp`), dan mendukung interaksi sentuhan (*touch*) maupun *mouse/trackpad* (`MouseRegion`) di Canvas Editor.
 
 ---
 
@@ -160,3 +161,25 @@ Seluruh AI Agent dan AI Chat **DILARANG** mengarang fakta, API, file, atau hasil
    - Selama UI/Evaluasi masih memakai `MockGrabCutEngine`, aplikasi dan output pengujian wajib menampilkan label jelas **`Mode Simulasi (Mock)`** agar tidak tertukar dengan data laporan PCD asli.
 5. **Berhenti & Tanya Saat Ragu atau Terblokir (*No Silent Guessing*):**
    - Jika permintaan pengguna ambigu, terjadi error native `opencv_dart` / Gradle yang belum jelas solusinya, atau penyelesaian masalah menuntut perubahan di `lib/domain/`, `pubspec.yaml`, maupun folder milik anggota lain: **berhenti**, laporkan fakta error/temuan secara transparan, dan minta keputusan pengguna—jangan berimprovisasi atau mengakali diam-diam.
+
+---
+
+## 10. Protokol Multi-Platform, Responsivitas & Build Matrix (Android, iOS, Desktop, Web)
+
+Proyek **AniMask** wajib dapat dijalankan, diuji, dan di-build (Debug & Release) lintas platform: **Android, iOS, Desktop (Windows/macOS/Linux), dan Web (Browser)** — tidak boleh kaku (*statis*) hanya untuk satu ukuran layar atau satu OS.
+
+1. **Inisialisasi Semua Platform:** Pastikan folder target `android/`, `ios/`, `web/`, `windows/`, `macos/`, dan `linux/` tersedia saat inisialisasi proyek Flutter.
+2. **Dilarang `dart:io` & `dart:ffi` Langsung di Domain/UI:**
+   - **DILARANG** mengimpor `dart:io` (`File`, `Directory`, `Platform.is*`) atau `opencv_dart` di `lib/domain/` maupun `lib/ui/`.
+   - Gunakan `Uint8List` + `Image.memory` untuk transfer & tampilkan gambar, `kIsWeb` dan `defaultTargetPlatform` (`package:flutter/foundation.dart`), serta **conditional imports** (`if (dart.library.io)` vs `if (dart.library.html)` / `package:web`) untuk kode spesifik platform.
+3. **Engine & Plugin Fallback Lintas Platform:**
+   - **Android, iOS & Desktop:** Gunakan `OpenCvGrabCutEngine` (`opencv_dart` di Background Isolate).
+   - **Web (Browser):** Gunakan factory kondisional yang mengembalikan `WebMockGrabCutEngine` dengan banner jelas **`Mode Simulasi Web (Mock)`** agar UI/UX tetap dapat diuji di browser tanpa crash FFI dan tanpa memalsukan data laporan PCD.
+   - **Kamera, Galeri, Storage & Share:** Sediakan fallback aman di Desktop & Web (pemilih file alih-alih kamera jika kamera tidak tersedia, download file/bytes di Web, serta `shared_preferences` / memori bila `path_provider` tidak relevan di Web) sehingga tidak memicu `MissingPluginException` atau `UnsupportedError`.
+4. **Matriks Testing & Build Debug/Release (Sesuai Kemampuan OS Host):**
+   - Sebelum mengklaim kompatibel lintas platform, jalankan verifikasi pada target yang didukung OS host dan laporkan jujur hasilnya (bila OS host Windows tidak bisa build iOS/macOS, nyatakan secara eksplisit *"build iOS/macOS belum diverifikasi karena memerlukan macOS + Xcode"*):
+     - **Analisis & Test:** `flutter analyze` dan `flutter test`
+     - **Browser (Web):** `flutter run -d chrome` / `flutter build web --release` (dan `--profile` / debug)
+     - **Desktop (Windows/macOS/Linux):** `flutter build windows --debug` & `flutter build windows --release` (sesuai OS host)
+     - **Android:** `flutter build apk --debug` & `flutter build apk --release --split-per-abi`
+     - **iOS (di macOS):** `flutter build ios --debug --no-codesign` & `flutter build ios --release --no-codesign`
