@@ -1,18 +1,15 @@
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:gal/gal.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../domain/contracts/grabcut_engine.dart';
 import '../../../domain/contracts/history_repository.dart';
 import '../../../domain/models/history_item.dart';
 import '../../../domain/models/segmentation_models.dart';
 import '../../../stubs/mock_history_repository.dart';
+import '../../../stubs/platform/platform_export_service.dart';
 
 class ResultController extends ChangeNotifier {
   final GrabCutEngine _engine;
@@ -137,30 +134,20 @@ class ResultController extends ChangeNotifier {
 
     try {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      await Gal.putImageBytes(
-        displayBytes,
-        album: 'AniMask',
-        name: 'animask_$timestamp',
+      final successMessage = await saveImageToDevice(
+        pngBytes: displayBytes,
+        fileName: 'animask_$timestamp',
       );
       HapticFeedback.selectionClick();
-      _statusMessage = 'Gambar berhasil disimpan ke Galeri (album AniMask).';
+      _statusMessage = successMessage;
       _isError = false;
       return true;
-    } on GalException catch (e) {
-      _statusMessage = switch (e.type) {
-        GalExceptionType.permissionDenied =>
-          'Izin akses galeri ditolak. Aktifkan izin penyimpanan/foto di Pengaturan HP.',
-        GalExceptionType.notEnoughSpace =>
-          'Ruang penyimpanan HP tidak mencukupi untuk menyimpan gambar.',
-        GalExceptionType.notSupportedFormat =>
-          'Format gambar PNG tidak didukung oleh galeri perangkat ini.',
-        GalExceptionType.unexpected =>
-          'Gagal menyimpan ke galeri: ${e.platformException.message ?? e.type.message}',
-      };
+    } on PlatformExportException catch (e) {
+      _statusMessage = e.message;
       _isError = true;
       return false;
     } catch (e) {
-      _statusMessage = 'Gagal menyimpan gambar ke galeri: $e';
+      _statusMessage = 'Gagal menyimpan gambar: $e';
       _isError = true;
       return false;
     } finally {
@@ -177,20 +164,21 @@ class ResultController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final tempDir = await getTemporaryDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final file = File('${tempDir.path}/animask_share_$timestamp.png');
-      await file.writeAsBytes(displayBytes, flush: true);
-
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: 'image/png')],
-          text: 'Hasil segmentasi hewan dengan AniMask (GrabCut)',
-          title: title,
-        ),
+      final fallbackMessage = await shareImage(
+        pngBytes: displayBytes,
+        title: title,
+        fileName: 'animask_share_$timestamp',
       );
+      if (fallbackMessage != null) {
+        _statusMessage = fallbackMessage;
+        _isError = false;
+      }
+    } on PlatformExportException catch (e) {
+      _statusMessage = e.message;
+      _isError = true;
     } catch (e) {
-      _statusMessage = 'Gagal membuka dialog bagikan: $e';
+      _statusMessage = 'Gagal membagikan gambar: $e';
       _isError = true;
     } finally {
       _isSharing = false;
@@ -206,26 +194,20 @@ class ResultController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final docsDir = await getApplicationDocumentsDirectory();
-      final historyDir = Directory('${docsDir.path}/animask_history');
-      if (!await historyDir.exists()) {
-        await historyDir.create(recursive: true);
-      }
-
       final id = DateTime.now().millisecondsSinceEpoch.toString();
-      final resultFile = File('${historyDir.path}/result_$id.png');
-      await resultFile.writeAsBytes(displayBytes, flush: true);
-
       final thumbBytes = await _createThumbnailBytes(displayBytes, maxSide: 256);
-      final thumbFile = File('${historyDir.path}/thumb_$id.png');
-      await thumbFile.writeAsBytes(thumbBytes, flush: true);
+      final persisted = await persistHistoryImages(
+        id: id,
+        resultBytes: displayBytes,
+        thumbnailBytes: thumbBytes,
+      );
 
       final item = HistoryItem(
         id: id,
         title: title,
         sourceLabel: sourceLabel,
-        resultImagePath: resultFile.path,
-        thumbnailImagePath: thumbFile.path,
+        resultImagePath: persisted.resultPath,
+        thumbnailImagePath: persisted.thumbnailPath,
         executionTimeMs: segmentationResult.executionTimeMs,
         iterations: config.iterations,
         maxDimension: config.maxDimension,

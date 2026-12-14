@@ -42,65 +42,73 @@ class SavedConfirmationSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          AppSpacing.md,
-          AppSpacing.xl,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: AppColors.border,
-                borderRadius: AppRadius.pillBorderRadius,
-              ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppBreakpoints.maxSheetWidth,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.xl,
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.bookmark_added_rounded,
-                color: AppColors.primaryDark,
-                size: 28,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: const BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: AppRadius.pillBorderRadius,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.bookmark_added_rounded,
+                    color: AppColors.primaryDark,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Tersimpan ke Riwayat',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Lihat koleksi hasilmu atau lanjut segmentasi foto hewan lainnya.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                PillButton(
+                  label: 'Lihat Riwayat',
+                  variant: PillButtonVariant.dark,
+                  icon: Icons.bookmark_outline,
+                  onPressed: onViewHistory,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                PillButton(
+                  label: 'Segmentasi Hewan Lain',
+                  variant: PillButtonVariant.outlined,
+                  icon: Icons.add_photo_alternate_outlined,
+                  onPressed: onSegmentAnother,
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Tersimpan ke Riwayat',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Lihat koleksi hasilmu atau lanjut segmentasi foto hewan lainnya.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            PillButton(
-              label: 'Lihat Riwayat',
-              variant: PillButtonVariant.dark,
-              icon: Icons.bookmark_outline,
-              onPressed: onViewHistory,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            PillButton(
-              label: 'Segmentasi Hewan Lain',
-              variant: PillButtonVariant.outlined,
-              icon: Icons.add_photo_alternate_outlined,
-              onPressed: onSegmentAnother,
-            ),
-          ],
+          ),
         ),
       ),
     );

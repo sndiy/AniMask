@@ -119,270 +119,319 @@ class _ResultScreenState extends State<ResultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMock = context.read<GrabCutEngine>() is MockGrabCutEngine;
+    final mockLabel = mockEngineLabel(context.read<GrabCutEngine>());
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
-          return Column(
-            children: [
-              // Pratinjau Full-Bleed di atas Checkerboard + Tombol Bulat Solid
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    const CheckerboardBackground(),
-                    Positioned.fill(
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.lg,
-                            56,
-                            AppSpacing.lg,
-                            AppSpacing.lg,
-                          ),
-                          child: Center(
-                            child: Image.memory(
-                              _controller.displayBytes,
-                              fit: BoxFit.contain,
-                              gaplessPlayback: true,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_controller.isComposing)
-                      const Center(
-                        child: SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.pageHorizontal,
-                            vertical: AppSpacing.sm,
-                          ),
-                          child: Row(
-                            children: [
-                              CircleIconButton(
-                                icon: Icons.arrow_back_rounded,
-                                tooltip: 'Kembali',
-                                onPressed:
-                                    () => Navigator.of(
-                                      context,
-                                    ).pop(ResultExitAction.stay),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              if (isMock)
-                                const MetricPillBadge(
-                                  label: 'Mode Simulasi (Mock)',
-                                  tone: MetricBadgeTone.warning,
-                                ),
-                              const Spacer(),
-                              CircleIconButton(
-                                icon:
-                                    _controller.savedToHistory
-                                        ? Icons.bookmark_added_rounded
-                                        : Icons.bookmark_outline_rounded,
-                                iconColor:
-                                    _controller.savedToHistory
-                                        ? AppColors.primary
-                                        : AppColors.textPrimary,
-                                tooltip: 'Simpan ke Riwayat',
-                                onPressed:
-                                    _controller.isBusyAny
-                                        ? null
-                                        : _handleSaveToHistory,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide =
+                  constraints.maxWidth >= AppBreakpoints.wideWorkspace;
+              final previewArea = _buildPreviewArea(mockLabel);
 
-              // Lembar Putih Membulat dari Bawah (24dp, border 1px)
-              Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: AppRadius.sheetTopBorderRadius,
-                  border: Border(
-                    top: BorderSide(color: AppColors.border, width: 1),
-                    left: BorderSide(color: AppColors.border, width: 1),
-                    right: BorderSide(color: AppColors.border, width: 1),
-                  ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.pageHorizontal,
-                      AppSpacing.md,
-                      AppSpacing.pageHorizontal,
-                      AppSpacing.lg,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              if (isWide) {
+                return SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.pageHorizontal),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: Container(
-                            width: 40,
-                            height: 4,
-                            decoration: const BoxDecoration(
-                              color: AppColors.border,
-                              borderRadius: AppRadius.pillBorderRadius,
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: AppRadius.sheetBorderRadius,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: AppRadius.sheetBorderRadius,
+                                border: Border.all(
+                                  color: AppColors.border,
+                                  width: 1,
+                                ),
+                              ),
+                              child: previewArea,
                             ),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Hasil Segmentasi',
-                                    style:
-                                        Theme.of(context).textTheme.titleLarge,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _controller.modeSummaryLabel,
-                                    style:
-                                        Theme.of(context).textTheme.bodyMedium,
-                                  ),
-                                ],
+                        const SizedBox(width: AppSpacing.lg),
+                        SizedBox(
+                          width: 380,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: AppRadius.sheetBorderRadius,
+                              border: Border.all(
+                                color: AppColors.border,
+                                width: 1,
                               ),
                             ),
-                            MetricPillBadge(
-                              icon: Icons.timer_outlined,
-                              label:
-                                  '${widget.segmentationResult.executionTimeMs} ms',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-
-                        // 4 Mini Metric Cards sejajar
-                        Row(
-                          children: [
-                            Expanded(
-                              child: MiniMetricCard(
-                                value:
-                                    '${widget.segmentationResult.executionTimeMs}ms',
-                                label: 'Waktu',
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: MiniMetricCard(
-                                value: '${widget.config.iterations}x',
-                                label: 'Iterasi',
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: MiniMetricCard(
-                                value: '${widget.config.maxDimension}px',
-                                label: 'Resolusi',
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: MiniMetricCard(
-                                value: ResultController.backgroundModeShortLabel(
-                                  _controller.selectedMode,
-                                ),
-                                label: 'Latar',
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-
-                        Text(
-                          'Latar Belakang',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.sm,
-                          children: [
-                            for (final mode in BackgroundMode.values)
-                              _BackgroundOptionChip(
-                                label: ResultController.backgroundModeLabel(
-                                  mode,
-                                ),
-                                mode: mode,
-                                selected: _controller.selectedMode == mode,
-                                onTap:
-                                    _controller.isComposing
-                                        ? null
-                                        : () => _controller
-                                            .selectBackgroundMode(mode),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-
-                        // 2 Tombol Pil Aksi Utama
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: PillButton(
-                                label: 'Simpan ke Galeri',
-                                variant: PillButtonVariant.dark,
-                                icon: Icons.download_rounded,
-                                isLoading: _controller.isSavingGallery,
-                                onPressed:
-                                    _controller.isBusyAny
-                                        ? null
-                                        : _handleSaveToGallery,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              flex: 2,
-                              child: PillButton(
-                                label: 'Bagikan',
-                                variant: PillButtonVariant.outlined,
-                                icon: Icons.share_outlined,
-                                isLoading: _controller.isSharing,
-                                onPressed:
-                                    _controller.isBusyAny ? null : _handleShare,
-                              ),
-                            ),
-                          ],
+                            child: _buildDetailContent(isWide: true),
+                          ),
                         ),
                       ],
                     ),
                   ),
+                );
+              }
+
+              return Column(
+                children: [
+                  Expanded(child: previewArea),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * 0.56,
+                    ),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: AppRadius.sheetTopBorderRadius,
+                        border: Border(
+                          top: BorderSide(color: AppColors.border, width: 1),
+                          left: BorderSide(color: AppColors.border, width: 1),
+                          right: BorderSide(color: AppColors.border, width: 1),
+                        ),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: _buildDetailContent(isWide: false),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPreviewArea(String? mockLabel) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const CheckerboardBackground(),
+        Positioned.fill(
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                56,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Center(
+                child: Image.memory(
+                  _controller.displayBytes,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_controller.isComposing)
+          const Center(
+            child: SizedBox(
+              width: 32,
+              height: 32,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.pageHorizontal,
+                vertical: AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  CircleIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Kembali',
+                    onPressed:
+                        () => Navigator.of(context).pop(ResultExitAction.stay),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  if (mockLabel != null)
+                    Flexible(
+                      child: MetricPillBadge(
+                        label: mockLabel,
+                        tone: MetricBadgeTone.warning,
+                      ),
+                    ),
+                  const Spacer(),
+                  CircleIconButton(
+                    icon:
+                        _controller.savedToHistory
+                            ? Icons.bookmark_added_rounded
+                            : Icons.bookmark_outline_rounded,
+                    iconColor:
+                        _controller.savedToHistory
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                    tooltip: 'Simpan ke Riwayat',
+                    onPressed:
+                        _controller.isBusyAny ? null : _handleSaveToHistory,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailContent({required bool isWide}) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageHorizontal,
+        isWide ? AppSpacing.lg : AppSpacing.md,
+        AppSpacing.pageHorizontal,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isWide) ...[
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: AppRadius.pillBorderRadius,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hasil Segmentasi',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _controller.modeSummaryLabel,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              MetricPillBadge(
+                icon: Icons.timer_outlined,
+                label: '${widget.segmentationResult.executionTimeMs} ms',
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // 4 Mini Metric Cards sejajar
+          Row(
+            children: [
+              Expanded(
+                child: MiniMetricCard(
+                  value: '${widget.segmentationResult.executionTimeMs}ms',
+                  label: 'Waktu',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: MiniMetricCard(
+                  value: '${widget.config.iterations}x',
+                  label: 'Iterasi',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: MiniMetricCard(
+                  value: '${widget.config.maxDimension}px',
+                  label: 'Resolusi',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: MiniMetricCard(
+                  value: ResultController.backgroundModeShortLabel(
+                    _controller.selectedMode,
+                  ),
+                  label: 'Latar',
                 ),
               ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          Text(
+            'Latar Belakang',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final mode in BackgroundMode.values)
+                _BackgroundOptionChip(
+                  label: ResultController.backgroundModeLabel(mode),
+                  mode: mode,
+                  selected: _controller.selectedMode == mode,
+                  onTap:
+                      _controller.isComposing
+                          ? null
+                          : () => _controller.selectBackgroundMode(mode),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          // 2 Tombol Pil Aksi Utama
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: PillButton(
+                  label: 'Simpan ke Galeri',
+                  variant: PillButtonVariant.dark,
+                  icon: Icons.download_rounded,
+                  isLoading: _controller.isSavingGallery,
+                  onPressed:
+                      _controller.isBusyAny ? null : _handleSaveToGallery,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                flex: 2,
+                child: PillButton(
+                  label: 'Bagikan',
+                  variant: PillButtonVariant.outlined,
+                  icon: Icons.share_outlined,
+                  isLoading: _controller.isSharing,
+                  onPressed: _controller.isBusyAny ? null : _handleShare,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

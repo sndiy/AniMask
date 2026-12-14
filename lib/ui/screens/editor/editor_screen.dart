@@ -83,7 +83,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMock = context.read<GrabCutEngine>() is MockGrabCutEngine;
+    final mockLabel = mockEngineLabel(context.read<GrabCutEngine>());
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -91,124 +91,174 @@ class _EditorScreenState extends State<EditorScreen> {
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, _) {
-            return Column(
-              children: [
-                _EditorAppBar(
-                  isMock: isMock,
-                  hasResult: _controller.hasSegmentation,
-                  showBefore: _controller.showBefore,
-                  onBack:
-                      () => Navigator.of(context).pop(ResultExitAction.stay),
-                  onToggleBeforeAfter: _controller.toggleBeforeAfter,
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.pageHorizontal,
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide =
+                    constraints.maxWidth >= AppBreakpoints.wideWorkspace;
+                final canvasArea = _buildCanvasWorkspace(mockLabel);
+
+                return Column(
+                  children: [
+                    _EditorAppBar(
+                      mockLabel: mockLabel,
+                      hasResult: _controller.hasSegmentation,
+                      showBefore: _controller.showBefore,
+                      onBack:
+                          () => Navigator.of(
+                            context,
+                          ).pop(ResultExitAction.stay),
+                      onToggleBeforeAfter: _controller.toggleBeforeAfter,
                     ),
-                    child: Stack(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          height: double.infinity,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
-                            borderRadius: AppRadius.cardBorderRadius,
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 1,
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InteractiveSegmentationCanvas(
-                            controller: _controller,
-                          ),
-                        ),
-                        if (_controller.hasSegmentation)
-                          Positioned(
-                            top: AppSpacing.md,
-                            left: AppSpacing.md,
-                            child: MetricPillBadge(
-                              icon: Icons.timer_outlined,
-                              label:
-                                  '${_controller.result!.executionTimeMs} ms',
-                            ),
-                          )
-                        else if (!_controller.hasValidBox &&
-                            !_controller.isProcessing)
-                          const Positioned(
-                            top: AppSpacing.md,
-                            left: AppSpacing.md,
-                            right: AppSpacing.md,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: MetricPillBadge(
-                                icon: Icons.crop_free,
-                                label: 'Tarik kotak mengelilingi objek hewan',
-                                tone: MetricBadgeTone.dark,
+                    Expanded(
+                      child:
+                          isWide
+                              ? Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.pageHorizontal,
+                                  0,
+                                  AppSpacing.pageHorizontal,
+                                  AppSpacing.md,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: canvasArea),
+                                    const SizedBox(width: AppSpacing.lg),
+                                    SizedBox(
+                                      width: 340,
+                                      child: SingleChildScrollView(
+                                        child: _FloatingControlCard(
+                                          controller: _controller,
+                                          onRun: _controller.runSegmentation,
+                                          onNextResult: _goToResult,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                              : Column(
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.pageHorizontal,
+                                      ),
+                                      child: canvasArea,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight:
+                                          constraints.maxHeight * 0.44,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        AppSpacing.pageHorizontal,
+                                        0,
+                                        AppSpacing.pageHorizontal,
+                                        AppSpacing.sm,
+                                      ),
+                                      child: _FloatingControlCard(
+                                        controller: _controller,
+                                        onRun: _controller.runSegmentation,
+                                        onNextResult: _goToResult,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ),
-                        if (_controller.statusMessage != null &&
-                            !_controller.isProcessing)
-                          Positioned(
-                            left: AppSpacing.md,
-                            right: AppSpacing.md,
-                            bottom: AppSpacing.md,
-                            child: _WarningBanner(
-                              message: _controller.statusMessage!,
-                              onDismiss: _controller.clearStatus,
-                            ),
-                          ),
-                        if (_controller.isProcessing)
-                          Positioned(
-                            left: AppSpacing.md,
-                            right: AppSpacing.md,
-                            bottom: AppSpacing.md,
-                            child: ProcessingStepSheet(
-                              activeStepIndex: _controller.processingStep,
-                              maxDimension: _controller.maxDimension,
-                              iterations: _controller.iterations,
-                              hasBrushStrokes: _controller.strokeCount > 0,
-                              isMockMode: isMock,
-                            ),
-                          ),
-                      ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.pageHorizontal,
-                    0,
-                    AppSpacing.pageHorizontal,
-                    AppSpacing.sm,
-                  ),
-                  child: _FloatingControlCard(
-                    controller: _controller,
-                    onRun: _controller.runSegmentation,
-                    onNextResult: _goToResult,
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             );
           },
         ),
       ),
     );
   }
+
+  Widget _buildCanvasWorkspace(String? mockLabel) {
+    return Stack(
+      children: [
+        Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSubtle,
+            borderRadius: AppRadius.cardBorderRadius,
+            border: Border.all(
+              color: AppColors.border,
+              width: 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InteractiveSegmentationCanvas(
+            controller: _controller,
+          ),
+        ),
+        if (_controller.hasSegmentation)
+          Positioned(
+            top: AppSpacing.md,
+            left: AppSpacing.md,
+            child: MetricPillBadge(
+              icon: Icons.timer_outlined,
+              label: '${_controller.result!.executionTimeMs} ms',
+            ),
+          )
+        else if (!_controller.hasValidBox && !_controller.isProcessing)
+          const Positioned(
+            top: AppSpacing.md,
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: MetricPillBadge(
+                icon: Icons.crop_free,
+                label: 'Tarik kotak mengelilingi objek hewan',
+                tone: MetricBadgeTone.dark,
+              ),
+            ),
+          ),
+        if (_controller.statusMessage != null && !_controller.isProcessing)
+          Positioned(
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            bottom: AppSpacing.md,
+            child: _WarningBanner(
+              message: _controller.statusMessage!,
+              onDismiss: _controller.clearStatus,
+            ),
+          ),
+        if (_controller.isProcessing)
+          Positioned(
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            bottom: AppSpacing.md,
+            child: ProcessingStepSheet(
+              activeStepIndex: _controller.processingStep,
+              maxDimension: _controller.maxDimension,
+              iterations: _controller.iterations,
+              hasBrushStrokes: _controller.strokeCount > 0,
+              mockLabel: mockLabel,
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _EditorAppBar extends StatelessWidget {
-  final bool isMock;
+  final String? mockLabel;
   final bool hasResult;
   final bool showBefore;
   final VoidCallback onBack;
   final VoidCallback onToggleBeforeAfter;
 
   const _EditorAppBar({
-    required this.isMock,
+    required this.mockLabel,
     required this.hasResult,
     required this.showBefore,
     required this.onBack,
@@ -242,11 +292,11 @@ class _EditorAppBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                if (isMock)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
+                if (mockLabel != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
                     child: MetricPillBadge(
-                      label: 'Mode Simulasi (Mock)',
+                      label: mockLabel!,
                       tone: MetricBadgeTone.warning,
                     ),
                   ),
@@ -380,83 +430,115 @@ class _FloatingControlCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
 
           // Baris 2: Ukuran kuas (S/M/L) + Undo & Reset
-          Row(
-            children: [
-              Text(
-                'Kuas:',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Kuas:',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    for (final preset in BrushSizePreset.values) ...[
+                      _SmallOptionChip(
+                        label: preset.label,
+                        selected: controller.brushSize == preset,
+                        enabled: isBrushMode,
+                        onTap: () => controller.setBrushSize(preset),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              for (final preset in BrushSizePreset.values) ...[
-                _SmallOptionChip(
-                  label: preset.label,
-                  selected: controller.brushSize == preset,
-                  enabled: isBrushMode,
-                  onTap: () => controller.setBrushSize(preset),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SmallActionButton(
+                      icon: Icons.undo_rounded,
+                      label: 'Undo',
+                      enabled: controller.canUndo && !controller.isProcessing,
+                      onTap: controller.undo,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    _SmallActionButton(
+                      icon: Icons.refresh_rounded,
+                      label: 'Reset',
+                      enabled: !controller.isProcessing,
+                      onTap: controller.resetAll,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.xs),
               ],
-              const Spacer(),
-              _SmallActionButton(
-                icon: Icons.undo_rounded,
-                label: 'Undo',
-                enabled: controller.canUndo && !controller.isProcessing,
-                onTap: controller.undo,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              _SmallActionButton(
-                icon: Icons.refresh_rounded,
-                label: 'Reset',
-                enabled: !controller.isProcessing,
-                onTap: controller.resetAll,
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
 
           // Baris 3: Parameter Iterasi [1/3/5] & Resolusi [512/640]
-          Row(
-            children: [
-              Text(
-                'Iter:',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Iter:',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    for (final iter in const [1, 3, 5]) ...[
+                      _SmallOptionChip(
+                        label: '$iter',
+                        selected: controller.iterations == iter,
+                        onTap: () => controller.setIterations(iter),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              for (final iter in const [1, 3, 5]) ...[
-                _SmallOptionChip(
-                  label: '$iter',
-                  selected: controller.iterations == iter,
-                  onTap: () => controller.setIterations(iter),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Res:',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    for (final res in const [512, 640]) ...[
+                      _SmallOptionChip(
+                        label: '$res',
+                        selected: controller.maxDimension == res,
+                        onTap: () => controller.setMaxDimension(res),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.xs),
               ],
-              const Spacer(),
-              Text(
-                'Res:',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              for (final res in const [512, 640]) ...[
-                _SmallOptionChip(
-                  label: '$res',
-                  selected: controller.maxDimension == res,
-                  onTap: () => controller.setMaxDimension(res),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-            ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
 

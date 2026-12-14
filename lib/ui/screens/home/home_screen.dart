@@ -1,5 +1,3 @@
-import 'dart:io';
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +9,7 @@ import '../../../domain/contracts/history_repository.dart';
 import '../../../domain/models/history_item.dart';
 import '../../../stubs/mock_grabcut_engine.dart';
 import '../../../stubs/mock_history_repository.dart';
+import '../../../stubs/platform/platform_file_image.dart';
 import '../../components/components.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -60,54 +59,76 @@ class _HomeScreenState extends State<HomeScreen> {
         side: BorderSide(color: AppColors.border, width: 1),
       ),
       builder: (sheetContext) {
+        final hasCamera = _controller.isCameraSupported;
         return SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.xl,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: const BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: AppRadius.pillBorderRadius,
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppBreakpoints.maxSheetWidth,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: const BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: AppRadius.pillBorderRadius,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      'Pilih Sumber Foto Hewan',
+                      style: Theme.of(sheetContext).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Foto akan diperkecil otomatis agar proses GrabCut ringan dan cepat.',
+                      style: Theme.of(sheetContext).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _PickerOptionTile(
+                      icon: Icons.photo_camera_outlined,
+                      title: 'Ambil dari Kamera',
+                      subtitle:
+                          hasCamera
+                              ? 'Potret langsung objek hewan di sekitar Anda'
+                              : 'Kamera tidak tersedia di Desktop/Browser — pilih berkas foto',
+                      onTap:
+                          () => Navigator.of(
+                            sheetContext,
+                          ).pop(ImageSource.camera),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _PickerOptionTile(
+                      icon: Icons.photo_library_outlined,
+                      title:
+                          hasCamera ? 'Pilih dari Galeri' : 'Pilih dari Berkas',
+                      subtitle:
+                          hasCamera
+                              ? 'Gunakan foto hewan yang sudah tersimpan di HP'
+                              : 'Pilih foto hewan dari penyimpanan komputer/perangkat',
+                      onTap:
+                          () => Navigator.of(
+                            sheetContext,
+                          ).pop(ImageSource.gallery),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Pilih Sumber Foto Hewan',
-                  style: Theme.of(sheetContext).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Foto akan diperkecil otomatis agar proses GrabCut ringan dan cepat.',
-                  style: Theme.of(sheetContext).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                _PickerOptionTile(
-                  icon: Icons.photo_camera_outlined,
-                  title: 'Ambil dari Kamera',
-                  subtitle: 'Potret langsung objek hewan di sekitar Anda',
-                  onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _PickerOptionTile(
-                  icon: Icons.photo_library_outlined,
-                  title: 'Pilih dari Galeri',
-                  subtitle: 'Gunakan foto hewan yang sudah tersimpan di HP',
-                  onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -177,63 +198,82 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMock = context.read<GrabCutEngine>() is MockGrabCutEngine;
+    final mockLabel = mockEngineLabel(context.read<GrabCutEngine>());
 
     return SafeArea(
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
-          return ListView(
-            padding: AppSpacing.pagePadding,
-            children: [
-              _HomeHeader(isMock: isMock),
-              const SizedBox(height: AppSpacing.lg),
-              _DarkHeroCard(
-                isBusy: _controller.isBusyPicker,
-                onStartPressed: _showQuickPickerSheet,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              _RecentSegmentationSection(
-                latestItem: _controller.latestItem,
-                isLoading: _controller.isLoadingHistory,
-                onSeeAll: widget.onOpenHistoryTab,
-                onStartFirst: _showQuickPickerSheet,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Jelajahi Fitur',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              return ListView(
+                padding: AppSpacing.pagePadding,
                 children: [
-                  Expanded(
-                    child: _ExploreFeatureCard(
-                      icon: Icons.analytics_outlined,
-                      title: 'Lab Evaluasi Dataset',
-                      subtitle:
-                          'Uji 25 foto Oxford-IIIT Pet & ekspor laporan CSV.',
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        widget.onOpenEvaluationTab();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: _ExploreFeatureCard(
-                      icon: Icons.pets_outlined,
-                      title: 'Coba Sampel Cepat',
-                      subtitle:
-                          'Langsung tes 1 foto hewan di editor GrabCut.',
-                      onTap: _controller.isBusyPicker ? null : _openQuickSample,
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppBreakpoints.maxContentWidth,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _HomeHeader(mockLabel: mockLabel),
+                          const SizedBox(height: AppSpacing.lg),
+                          _DarkHeroCard(
+                            isBusy: _controller.isBusyPicker,
+                            onStartPressed: _showQuickPickerSheet,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          _RecentSegmentationSection(
+                            latestItem: _controller.latestItem,
+                            isLoading: _controller.isLoadingHistory,
+                            onSeeAll: widget.onOpenHistoryTab,
+                            onStartFirst: _showQuickPickerSheet,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          Text(
+                            'Jelajahi Fitur',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _ExploreFeatureCard(
+                                  icon: Icons.analytics_outlined,
+                                  title: 'Lab Evaluasi Dataset',
+                                  subtitle:
+                                      'Uji 25 foto Oxford-IIIT Pet & ekspor laporan CSV.',
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    widget.onOpenEvaluationTab();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: _ExploreFeatureCard(
+                                  icon: Icons.pets_outlined,
+                                  title: 'Coba Sampel Cepat',
+                                  subtitle:
+                                      'Langsung tes 1 foto hewan di editor GrabCut.',
+                                  onTap:
+                                      _controller.isBusyPicker
+                                          ? null
+                                          : _openQuickSample,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+              );
+            },
           );
         },
       ),
@@ -242,9 +282,9 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeHeader extends StatelessWidget {
-  final bool isMock;
+  final String? mockLabel;
 
-  const _HomeHeader({required this.isMock});
+  const _HomeHeader({required this.mockLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -272,10 +312,10 @@ class _HomeHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             const MetricPillBadge(label: 'GrabCut'),
-            if (isMock) ...[
+            if (mockLabel != null) ...[
               const SizedBox(height: AppSpacing.xs),
-              const MetricPillBadge(
-                label: 'Mode Simulasi (Mock)',
+              MetricPillBadge(
+                label: mockLabel!,
                 tone: MetricBadgeTone.warning,
               ),
             ],
@@ -540,10 +580,6 @@ class _RecentHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final thumbFile = File(item.thumbnailImagePath);
-    final hasFile =
-        item.thumbnailImagePath.isNotEmpty && thumbFile.existsSync();
-
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadius.cardBorderRadius,
@@ -561,21 +597,18 @@ class _RecentHistoryCard extends StatelessWidget {
               child: SizedBox(
                 width: 64,
                 height: 64,
-                child:
-                    hasFile
-                        ? Image.file(
-                          thumbFile,
-                          fit: BoxFit.cover,
-                          cacheWidth: 256,
-                          gaplessPlayback: true,
-                        )
-                        : Container(
-                          color: AppColors.surfaceSubtle,
-                          child: const Icon(
-                            Icons.pets,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
+                child: buildPlatformImage(
+                  path: item.thumbnailImagePath,
+                  fit: BoxFit.cover,
+                  cacheWidth: 256,
+                  fallback: Container(
+                    color: AppColors.surfaceSubtle,
+                    child: const Icon(
+                      Icons.pets,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.md),

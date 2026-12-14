@@ -1,6 +1,7 @@
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'platform/zlib_codec.dart';
 
 /// Pure-Dart RGBA (4 bytes/pixel) -> PNG encoder yang aman dijalankan di Isolate.
 Uint8List encodeRgbaToPng(Uint8List rgba, int width, int height) {
@@ -25,7 +26,7 @@ Uint8List encodeRgbaToPng(Uint8List rgba, int width, int height) {
     );
   }
 
-  final compressed = Uint8List.fromList(zlib.encode(rawScanlines));
+  final compressed = encodeZlibBytes(rawScanlines);
 
   final out = BytesBuilder(copy: false);
   // PNG Signature

@@ -48,3 +48,10 @@ abstract final class AppRadius {
     Radius.circular(pill),
   );
 }
+
+abstract final class AppBreakpoints {
+  static const double compact = 600;
+  static const double wideWorkspace = 760;
+  static const double maxContentWidth = 680;
+  static const double maxSheetWidth = 520;
+}

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:animask/domain/models/segmentation_models.dart';
 import 'package:animask/stubs/mock_grabcut_engine.dart';
+import 'package:animask/stubs/platform/zlib_codec_stub.dart' as web_zlib;
 import 'package:animask/stubs/png_encoder.dart';
 
 void main() {
@@ -24,6 +26,13 @@ void main() {
     test('generateSampleAnimalPng menghasilkan PNG valid', () {
       expect(sampleBytes.length, greaterThan(100));
       expect(sampleBytes.sublist(0, 8), pngSignature);
+    });
+
+    test('pure-Dart Web zlib encoder menghasilkan stream zlib valid', () {
+      final raw = Uint8List.fromList(List.generate(2000, (i) => i % 256));
+      final compressed = web_zlib.encodeZlibBytes(raw);
+      final decoded = zlib.decode(compressed);
+      expect(decoded, raw);
     });
 
     test(

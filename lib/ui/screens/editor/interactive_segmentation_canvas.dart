@@ -34,18 +34,23 @@ class InteractiveSegmentationCanvas extends StatelessWidget {
         );
         final displayRect = mapper.imageDisplayRect;
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onPanStart: (details) {
-            controller.handlePanStart(details.localPosition, mapper);
-          },
-          onPanUpdate: (details) {
-            controller.handlePanUpdate(details.localPosition, mapper);
-          },
-          onPanEnd: (_) {
-            controller.handlePanEnd(mapper);
-          },
-          child: Stack(
+        return MouseRegion(
+          cursor:
+              controller.isProcessing
+                  ? SystemMouseCursors.wait
+                  : SystemMouseCursors.precise,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanStart: (details) {
+              controller.handlePanStart(details.localPosition, mapper);
+            },
+            onPanUpdate: (details) {
+              controller.handlePanUpdate(details.localPosition, mapper);
+            },
+            onPanEnd: (_) {
+              controller.handlePanEnd(mapper);
+            },
+            child: Stack(
             fit: StackFit.expand,
             children: [
               // Layer 1: Foto asli statis terisolasi
@@ -101,6 +106,7 @@ class InteractiveSegmentationCanvas extends StatelessWidget {
               ),
             ],
           ),
+        ),
         );
       },
     );

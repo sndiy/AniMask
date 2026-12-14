@@ -12,7 +12,7 @@ class ProcessingStepSheet extends StatelessWidget {
   final int maxDimension;
   final int iterations;
   final bool hasBrushStrokes;
-  final bool isMockMode;
+  final String? mockLabel;
 
   const ProcessingStepSheet({
     super.key,
@@ -20,7 +20,7 @@ class ProcessingStepSheet extends StatelessWidget {
     required this.maxDimension,
     required this.iterations,
     this.hasBrushStrokes = false,
-    this.isMockMode = false,
+    this.mockLabel,
   });
 
   @override
@@ -63,9 +63,9 @@ class ProcessingStepSheet extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              if (isMockMode)
-                const MetricPillBadge(
-                  label: 'Mode Simulasi (Mock)',
+              if (mockLabel != null)
+                MetricPillBadge(
+                  label: mockLabel!,
                   tone: MetricBadgeTone.warning,
                 ),
             ],

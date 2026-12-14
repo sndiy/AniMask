@@ -33,36 +33,44 @@ class BottomNavBarWithCenterAccent extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 68,
-          child: Row(
-            children: [
-              Expanded(
-                child: _SideTabItem(
-                  label: 'Beranda',
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home,
-                  isSelected: currentIndex == 0,
-                  onTap: () => _handleTap(0),
-                ),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppBreakpoints.maxContentWidth,
+            ),
+            child: SizedBox(
+              height: 68,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _SideTabItem(
+                      label: 'Beranda',
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home,
+                      isSelected: currentIndex == 0,
+                      onTap: () => _handleTap(0),
+                    ),
+                  ),
+                  Expanded(
+                    child: _CenterAccentTabItem(
+                      label: 'Evaluasi',
+                      isSelected: currentIndex == 1,
+                      onTap: () => _handleTap(1),
+                    ),
+                  ),
+                  Expanded(
+                    child: _SideTabItem(
+                      label: 'Riwayat',
+                      icon: Icons.bookmark_outline,
+                      activeIcon: Icons.bookmark,
+                      isSelected: currentIndex == 2,
+                      onTap: () => _handleTap(2),
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: _CenterAccentTabItem(
-                  label: 'Evaluasi',
-                  isSelected: currentIndex == 1,
-                  onTap: () => _handleTap(1),
-                ),
-              ),
-              Expanded(
-                child: _SideTabItem(
-                  label: 'Riwayat',
-                  icon: Icons.bookmark_outline,
-                  activeIcon: Icons.bookmark,
-                  isSelected: currentIndex == 2,
-                  onTap: () => _handleTap(2),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

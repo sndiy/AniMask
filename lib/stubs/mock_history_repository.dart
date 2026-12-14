@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 
 import '../domain/contracts/history_repository.dart';
 import '../domain/models/history_item.dart';
+import 'platform/platform_export_service.dart';
 
 /// Notifier ringan untuk menyinkronkan tampilan Beranda & Riwayat saat
 /// item riwayat ditambah atau dihapus.
@@ -32,9 +31,9 @@ class MockHistoryRepository implements HistoryRepository {
     final index = _items.indexWhere((item) => item.id == id);
     if (index == -1) return;
     final removed = _items.removeAt(index);
-    await _deleteLocalFileIfExists(removed.resultImagePath);
+    await deleteLocalPathIfExists(removed.resultImagePath);
     if (removed.thumbnailImagePath != removed.resultImagePath) {
-      await _deleteLocalFileIfExists(removed.thumbnailImagePath);
+      await deleteLocalPathIfExists(removed.thumbnailImagePath);
     }
   }
 
@@ -43,22 +42,13 @@ class MockHistoryRepository implements HistoryRepository {
     final snapshot = List<HistoryItem>.from(_items);
     _items.clear();
     for (final item in snapshot) {
-      await _deleteLocalFileIfExists(item.resultImagePath);
+      await deleteLocalPathIfExists(item.resultImagePath);
       if (item.thumbnailImagePath != item.resultImagePath) {
-        await _deleteLocalFileIfExists(item.thumbnailImagePath);
+        await deleteLocalPathIfExists(item.thumbnailImagePath);
       }
-    }
-  }
-
-  Future<void> _deleteLocalFileIfExists(String path) async {
-    if (path.isEmpty) return;
-    try {
-      final file = File(path);
-      if (await file.exists()) {
-        await file.delete();
-      }
-    } catch (_) {
-      // Abaikan kegagalan hapus file sementara di mode stub.
     }
   }
 }
+
+/// Varian Web/Browser untuk [MockHistoryRepository] berbasis memori / data URI.
+class WebMockHistoryRepository extends MockHistoryRepository {}

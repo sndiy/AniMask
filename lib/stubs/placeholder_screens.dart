@@ -1,5 +1,3 @@
-import 'dart:io';
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +10,7 @@ import '../ui/theme/app_colors.dart';
 import '../ui/theme/app_spacing.dart';
 import 'mock_grabcut_engine.dart';
 import 'mock_history_repository.dart';
+import 'platform/platform_file_image.dart';
 
 /// Placeholder sementara untuk tab **Evaluasi** (milik Anggota 3)
 /// agar aplikasi dapat dikompilasi dan diuji sebelum integrasi Hari 5.
@@ -25,55 +24,63 @@ class EvaluationPlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMock = context.read<GrabCutEngine>() is MockGrabCutEngine;
+    final mockLabel = mockEngineLabel(context.read<GrabCutEngine>());
 
     return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHorizontal,
-              AppSpacing.lg,
-              AppSpacing.pageHorizontal,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Lab Evaluasi',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppBreakpoints.maxContentWidth,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHorizontal,
+                  AppSpacing.lg,
+                  AppSpacing.pageHorizontal,
+                  AppSpacing.sm,
                 ),
-                if (isMock)
-                  const MetricPillBadge(
-                    label: 'Mode Simulasi (Mock)',
-                    tone: MetricBadgeTone.warning,
-                  ),
-              ],
-            ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Lab Evaluasi',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ),
+                    if (mockLabel != null)
+                      MetricPillBadge(
+                        label: mockLabel,
+                        tone: MetricBadgeTone.warning,
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: EmptyStateWidget(
+                  icon: Icons.analytics_outlined,
+                  title: 'Lab Evaluasi Segera Hadir',
+                  subtitle:
+                      'Modul uji kuantitatif 25 sampel Oxford-IIIT Pet (IoU, Dice Score, Precision, Recall, Pixel Accuracy, dan Export CSV) disiapkan di tahap integrasi Anggota 3.',
+                  badge:
+                      mockLabel != null
+                          ? const MetricPillBadge(
+                            label: 'Menunggu Modul Dataset & OpenCV',
+                            tone: MetricBadgeTone.neutral,
+                          )
+                          : null,
+                  actionLabel: 'Kembali ke Beranda',
+                  onAction: onGoHome,
+                  metadataText:
+                      '25 sampel Oxford-IIIT Pet • Format CSV Laporan PCD',
+                ),
+              ),
+            ],
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: EmptyStateWidget(
-              icon: Icons.analytics_outlined,
-              title: 'Lab Evaluasi Segera Hadir',
-              subtitle:
-                  'Modul uji kuantitatif 25 sampel Oxford-IIIT Pet (IoU, Dice Score, Precision, Recall, Pixel Accuracy, dan Export CSV) disiapkan di tahap integrasi Anggota 3.',
-              badge:
-                  isMock
-                      ? const MetricPillBadge(
-                        label: 'Menunggu Modul Dataset & OpenCV',
-                        tone: MetricBadgeTone.neutral,
-                      )
-                      : null,
-              actionLabel: 'Kembali ke Beranda',
-              onAction: onGoHome,
-              metadataText: '25 sampel Oxford-IIIT Pet • Format CSV Laporan PCD',
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -144,71 +151,77 @@ class _HistoryPlaceholderScreenState extends State<HistoryPlaceholderScreen> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHorizontal,
-              AppSpacing.lg,
-              AppSpacing.pageHorizontal,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Riwayat Saya',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppBreakpoints.maxContentWidth,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHorizontal,
+                  AppSpacing.lg,
+                  AppSpacing.pageHorizontal,
+                  AppSpacing.sm,
                 ),
-                if (_items.isNotEmpty)
-                  TextButton(
-                    onPressed: _clearAll,
-                    child: Text(
-                      'Hapus Semua',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.error,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Riwayat Saya',
+                        style: Theme.of(context).textTheme.headlineMedium,
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child:
-                _loading
-                    ? const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
+                    if (_items.isNotEmpty)
+                      TextButton(
+                        onPressed: _clearAll,
+                        child: Text(
+                          'Hapus Semua',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: AppColors.error),
+                        ),
                       ),
-                    )
-                    : _items.isEmpty
-                    ? EmptyStateWidget(
-                      icon: Icons.bookmark_outline,
-                      title: 'Belum ada hasil tersimpan',
-                      subtitle:
-                          'Mulai segmentasi foto hewan pertamamu untuk menyimpannya di koleksi ini.',
-                      actionLabel: 'Segmentasi Foto Pertama',
-                      onAction: widget.onStartSegmentation,
-                      metadataText: '0 tersimpan • 25 sampel Pet siap uji',
-                    )
-                    : ListView.separated(
-                      padding: AppSpacing.pagePadding,
-                      itemCount: _items.length,
-                      separatorBuilder:
-                          (_, _) => const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (context, index) {
-                        final item = _items[index];
-                        return _HistoryCard(
-                          item: item,
-                          onDelete: () => _deleteItem(item.id),
-                        );
-                      },
-                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child:
+                    _loading
+                        ? const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        )
+                        : _items.isEmpty
+                        ? EmptyStateWidget(
+                          icon: Icons.bookmark_outline,
+                          title: 'Belum ada hasil tersimpan',
+                          subtitle:
+                              'Mulai segmentasi foto hewan pertamamu untuk menyimpannya di koleksi ini.',
+                          actionLabel: 'Segmentasi Foto Pertama',
+                          onAction: widget.onStartSegmentation,
+                          metadataText: '0 tersimpan • 25 sampel Pet siap uji',
+                        )
+                        : ListView.separated(
+                          padding: AppSpacing.pagePadding,
+                          itemCount: _items.length,
+                          separatorBuilder:
+                              (_, _) => const SizedBox(height: AppSpacing.md),
+                          itemBuilder: (context, index) {
+                            final item = _items[index];
+                            return _HistoryCard(
+                              item: item,
+                              onDelete: () => _deleteItem(item.id),
+                            );
+                          },
+                        ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -225,10 +238,6 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final thumbFile = File(item.thumbnailImagePath);
-    final hasFile =
-        item.thumbnailImagePath.isNotEmpty && thumbFile.existsSync();
-
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -243,21 +252,18 @@ class _HistoryCard extends StatelessWidget {
             child: SizedBox(
               width: 60,
               height: 60,
-              child:
-                  hasFile
-                      ? Image.file(
-                        thumbFile,
-                        fit: BoxFit.cover,
-                        cacheWidth: 256,
-                        gaplessPlayback: true,
-                      )
-                      : Container(
-                        color: AppColors.surfaceSubtle,
-                        child: const Icon(
-                          Icons.pets,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
+              child: buildPlatformImage(
+                path: item.thumbnailImagePath,
+                fit: BoxFit.cover,
+                cacheWidth: 256,
+                fallback: Container(
+                  color: AppColors.surfaceSubtle,
+                  child: const Icon(
+                    Icons.pets,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.md),

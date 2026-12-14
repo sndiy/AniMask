@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +8,7 @@ import '../../../domain/contracts/history_repository.dart';
 import '../../../domain/models/history_item.dart';
 import '../../../domain/models/segmentation_models.dart';
 import '../../../stubs/mock_history_repository.dart';
+import '../../../stubs/platform/background_runner.dart';
 import '../../../stubs/png_encoder.dart';
 
 class PickedEditorInput {
@@ -69,14 +69,26 @@ class HomeController extends ChangeNotifier {
     }
   }
 
+  bool get isCameraSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   Future<PickedEditorInput?> pickImage(ImageSource source) async {
     if (_isBusyPicker) return null;
     _isBusyPicker = true;
     _errorMessage = null;
     notifyListeners();
 
+    final effectiveSource =
+        (source == ImageSource.camera && !isCameraSupported)
+            ? ImageSource.gallery
+            : source;
+
     try {
-      final XFile? picked = await _imagePicker.pickImage(source: source);
+      final XFile? picked = await _imagePicker.pickImage(
+        source: effectiveSource,
+      );
       if (picked == null) {
         return null;
       }
@@ -87,7 +99,7 @@ class HomeController extends ChangeNotifier {
         return null;
       }
 
-      final isCamera = source == ImageSource.camera;
+      final isCamera = effectiveSource == ImageSource.camera;
       final fallbackTitle = isCamera ? 'Foto Kamera' : 'Foto Galeri';
       final rawName = picked.name.trim();
       final title =
@@ -98,19 +110,35 @@ class HomeController extends ChangeNotifier {
       return PickedEditorInput(
         imageBytes: bytes,
         title: title,
-        sourceLabel: isCamera ? 'Kamera' : 'Galeri',
+        sourceLabel:
+            isCamera
+                ? 'Kamera'
+                : (kIsWeb
+                    ? 'Browser'
+                    : (defaultTargetPlatform == TargetPlatform.android ||
+                            defaultTargetPlatform == TargetPlatform.iOS)
+                        ? 'Galeri'
+                        : 'Berkas'),
       );
     } on PlatformException catch (e) {
       final code = e.code.toLowerCase();
       if (code.contains('denied') || code.contains('permission')) {
         _errorMessage =
-            source == ImageSource.camera
-                ? 'Izin kamera ditolak. Aktifkan izin kamera di Pengaturan HP untuk mengambil foto.'
-                : 'Izin galeri ditolak. Aktifkan izin penyimpanan/foto di Pengaturan HP.';
+            effectiveSource == ImageSource.camera
+                ? 'Izin kamera ditolak. Aktifkan izin kamera di Pengaturan perangkat untuk mengambil foto.'
+                : 'Izin galeri/berkas ditolak. Aktifkan izin penyimpanan di Pengaturan perangkat.';
       } else {
         _errorMessage =
-            'Tidak dapat membuka ${source == ImageSource.camera ? 'kamera' : 'galeri'}: ${e.message ?? e.code}.';
+            'Tidak dapat membuka ${effectiveSource == ImageSource.camera ? 'kamera' : 'galeri'}: ${e.message ?? e.code}.';
       }
+      return null;
+    } on MissingPluginException {
+      _errorMessage =
+          'Pemilih foto belum didukung di platform ini. Coba gunakan fitur "Coba Sampel Cepat".';
+      return null;
+    } on UnsupportedError {
+      _errorMessage =
+          'Sumber foto tidak didukung di platform ini. Coba gunakan fitur "Coba Sampel Cepat".';
       return null;
     } catch (_) {
       _errorMessage =
@@ -170,7 +198,7 @@ class HomeController extends ChangeNotifier {
         // Dataset Anggota 3 belum tersedia; lanjut ke sampel sintetis di bawah.
       }
 
-      final sampleBytes = await Isolate.run(() => generateSampleAnimalPng());
+      final sampleBytes = await runInBackground(() => generateSampleAnimalPng());
       return PickedEditorInput(
         imageBytes: sampleBytes,
         title: 'Kucing Sampel Cepat',

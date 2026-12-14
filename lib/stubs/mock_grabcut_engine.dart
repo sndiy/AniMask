@@ -1,11 +1,23 @@
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../domain/contracts/grabcut_engine.dart';
 import '../domain/models/segmentation_models.dart';
+import 'platform/background_runner.dart';
 import 'png_encoder.dart';
+
+/// Mengembalikan label status mock yang jujur sesuai implementasi engine aktif,
+/// atau `null` ketika engine asli (`OpenCvGrabCutEngine`) terpasang.
+String? mockEngineLabel(GrabCutEngine engine) {
+  if (engine is WebMockGrabCutEngine) {
+    return 'Mode Simulasi Web (Mock)';
+  }
+  if (engine is MockGrabCutEngine) {
+    return 'Mode Simulasi (Mock)';
+  }
+  return null;
+}
 
 /// Implementasi sementara [GrabCutEngine] untuk pengembangan paralel UI/Evaluasi
 /// sebelum [OpenCvGrabCutEngine] (Anggota 1) terintegrasi di Hari 5.
@@ -24,7 +36,7 @@ class MockGrabCutEngine implements GrabCutEngine {
       maxDimension: config.maxDimension,
     );
 
-    return Isolate.run(() {
+    return runInBackground(() {
       return _runMockSegmentation(
         rgba: decoded.rgba,
         width: decoded.width,
@@ -47,7 +59,7 @@ class MockGrabCutEngine implements GrabCutEngine {
       maxDimension: config.maxDimension,
     );
 
-    return Isolate.run(() {
+    return runInBackground(() {
       return _runMockSegmentation(
         rgba: decoded.rgba,
         width: decoded.width,
@@ -74,7 +86,7 @@ class MockGrabCutEngine implements GrabCutEngine {
       targetHeight: segmentationResult.processedHeight,
     );
 
-    return Isolate.run(() {
+    return runInBackground(() {
       return _composeInIsolate(
         originalRgba: decoded.rgba,
         binaryMask: segmentationResult.binaryMaskBytes,
@@ -182,6 +194,10 @@ class _DecodedRgba {
     required this.height,
   });
 }
+
+/// Varian khusus Web/Browser untuk [MockGrabCutEngine] karena FFI C++ OpenCV
+/// tidak tersedia di browser; selalu bertanda `Mode Simulasi Web (Mock)`.
+class WebMockGrabCutEngine extends MockGrabCutEngine {}
 
 SegmentationResult _runMockSegmentation({
   required Uint8List rgba,
